@@ -1,0 +1,792 @@
+{
+  "info": {
+    "name": "EventHub_API_Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Local Django API • Start the server on 127.0.0.1:8000. Set eventhubEmail and eventhubPassword locally to the Django login. Never share or export populated credentials. Run in order with a web-dev category. Request 02 saves the new event ID. Request 07 deletes that test event. Requests 09–15 are public."
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{eventhubEmail}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{eventhubPassword}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "eventhubEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "eventhubPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "eventhubId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 List active events",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            ""
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"List active events\", () => { pm.expect(data).to.be.an(\"array\"); data.forEach(e => pm.expect(e.is_active).to.equal(true)); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Create event",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/events/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            ""
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"React Development Workshop\",\n  \"description\": \"EventHub local collection test\",\n  \"starts_at\": \"2027-05-20T10:00:00Z\",\n  \"category\": \"web-dev\",\n  \"price\": \"40.00\",\n  \"max_capacity\": 50,\n  \"is_active\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"eventhubId\", \"\");",
+              "if (!pm.variables.get(\"eventhubEmail\") || !pm.variables.get(\"eventhubPassword\")) throw new Error(\"Set eventhubEmail and eventhubPassword locally before running this request.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Create event\", () => { pm.expect(data.id).to.be.above(0); pm.expect(data.title).to.equal(\"React Development Workshop\"); pm.expect(data.category).to.equal(\"web-dev\"); });",
+              "  pm.collectionVariables.set(\"eventhubId\", String(data.id));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Read created event",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventhubId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventhubId}}",
+            ""
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!/^[1-9]\\d*$/.test(pm.variables.get(\"eventhubId\"))) throw new Error(\"Run 02 Create event first.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Read created event\", () => { pm.expect(String(data.id)).to.equal(pm.variables.get(\"eventhubId\")); pm.expect(data.price).to.equal(\"40.00\"); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Replace event",
+      "request": {
+        "method": "PUT",
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventhubId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventhubId}}",
+            ""
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Advanced React Workshop\",\n  \"description\": \"EventHub local collection test\",\n  \"starts_at\": \"2027-05-20T10:00:00Z\",\n  \"category\": \"web-dev\",\n  \"price\": \"60.00\",\n  \"max_capacity\": 100,\n  \"is_active\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"eventhubEmail\") || !pm.variables.get(\"eventhubPassword\")) throw new Error(\"Set eventhubEmail and eventhubPassword locally before running this request.\");",
+              "if (!/^[1-9]\\d*$/.test(pm.variables.get(\"eventhubId\"))) throw new Error(\"Run 02 Create event first.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Replace event\", () => { pm.expect(String(data.id)).to.equal(pm.variables.get(\"eventhubId\")); pm.expect(data.max_capacity).to.equal(100); pm.expect(data.title).to.equal(\"Advanced React Workshop\"); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Change only the price",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventhubId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventhubId}}",
+            ""
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"price\": \"35.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"eventhubEmail\") || !pm.variables.get(\"eventhubPassword\")) throw new Error(\"Set eventhubEmail and eventhubPassword locally before running this request.\");",
+              "if (!/^[1-9]\\d*$/.test(pm.variables.get(\"eventhubId\"))) throw new Error(\"Run 02 Create event first.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Change only the price\", () => { pm.expect(String(data.id)).to.equal(pm.variables.get(\"eventhubId\")); pm.expect(data.price).to.equal(\"35.00\"); pm.expect(data.max_capacity).to.equal(100); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Reject negative price and zero capacity",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/events/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            ""
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"React Development Workshop\",\n  \"description\": \"EventHub local collection test\",\n  \"starts_at\": \"2027-05-20T10:00:00Z\",\n  \"category\": \"web-dev\",\n  \"price\": \"-100.00\",\n  \"max_capacity\": 0,\n  \"is_active\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"eventhubEmail\") || !pm.variables.get(\"eventhubPassword\")) throw new Error(\"Set eventhubEmail and eventhubPassword locally before running this request.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "if (pm.response.code === 400) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Reject negative price and zero capacity\", () => { pm.expect(data).to.include.keys(\"price\", \"max_capacity\"); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Delete test event",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventhubId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventhubId}}",
+            ""
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"eventhubEmail\") || !pm.variables.get(\"eventhubPassword\")) throw new Error(\"Set eventhubEmail and eventhubPassword locally before running this request.\");",
+              "if (!/^[1-9]\\d*$/.test(pm.variables.get(\"eventhubId\"))) throw new Error(\"Run 02 Create event first.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code === 204) {",
+              "  pm.test(\"Delete test event\", () => { pm.expect(pm.response.text()).to.equal(\"\"); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Confirm deletion",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventhubId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventhubId}}",
+            ""
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!/^[1-9]\\d*$/.test(pm.variables.get(\"eventhubId\"))) throw new Error(\"Run 02 Create event first.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "if (pm.response.code === 404) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Confirm deletion\", () => { pm.expect(data).to.have.property(\"detail\"); });",
+              "  pm.collectionVariables.set(\"eventhubId\", \"\");",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 List categories",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/categories/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "categories",
+            ""
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"List categories\", () => { pm.expect(data).to.be.an(\"array\"); pm.expect(data.map(c => c.slug)).to.include(\"web-dev\"); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Filter by category",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/?category=web-dev",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            ""
+          ],
+          "query": [
+            {
+              "key": "category",
+              "value": "web-dev"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Filter by category\", () => { pm.expect(data).to.be.an(\"array\"); data.forEach((e,i) => pm.expect(e.category === \"web-dev\").to.equal(true)); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Search for Django",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/?search=Django",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            ""
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "Django"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Search for Django\", () => { pm.expect(data).to.be.an(\"array\"); data.forEach((e,i) => pm.expect(/django/i.test(e.title + \" \" + e.description)).to.equal(true)); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Order by price",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/?ordering=price",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            ""
+          ],
+          "query": [
+            {
+              "key": "ordering",
+              "value": "price"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Order by price\", () => { pm.expect(data).to.be.an(\"array\"); data.forEach((e,i) => pm.expect(!i || Number(data[i-1].price) <= Number(e.price)).to.equal(true)); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Affordable or web development",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/?report=affordable-or-web",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            ""
+          ],
+          "query": [
+            {
+              "key": "report",
+              "value": "affordable-or-web"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Affordable or web development\", () => { pm.expect(data).to.be.an(\"array\"); data.forEach((e,i) => pm.expect(Number(e.price) < 50 || e.category === \"web-dev\").to.equal(true)); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Over capacity",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/?report=over-capacity",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            ""
+          ],
+          "query": [
+            {
+              "key": "report",
+              "value": "over-capacity"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Over capacity\", () => { pm.expect(data).to.be.an(\"array\"); data.forEach((e,i) => pm.expect(e.registered_count > e.max_capacity).to.equal(true)); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Reject invalid active filter",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/?is_active=maybe",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            ""
+          ],
+          "query": [
+            {
+              "key": "is_active",
+              "value": "maybe"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "if (pm.response.code === 400) {",
+              "  const data = pm.response.json();",
+              "  pm.test(\"Reject invalid active filter\", () => { pm.expect(data).to.have.property(\"is_active\"); });",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
